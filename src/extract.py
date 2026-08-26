@@ -1,0 +1,102 @@
+import pandas as pd
+import csv
+import requests
+import os
+from dotenv import load_dotenv
+
+
+load_dotenv()
+api_key = os.getenv('FEC_API_KEY')
+import time
+
+def get_with_retry(url, params, max_attempts=5):
+    for attempt in range(max_attempts):
+        try:
+            response = requests.get(url, params=params, timeout=180)
+            if response.status_code == 200:
+                return response
+            print(f"Got {response.status_code}, retrying ({attempt + 1}/{max_attempts})...")
+        except requests.exceptions.RequestException as e:
+            print(f"Request failed ({e}), retrying ({attempt + 1}/{max_attempts})...")
+        time.sleep(3)
+    raise Exception(f"Failed after {max_attempts} attempts")
+
+def read_races(path='seeds/races.csv'):
+    with open(path) as f:
+        reader = csv.DictReader(f)
+        return list(reader)
+
+def get_committee_id(candidate_id):
+    response = get_with_retry(f'https://api.open.fec.gov/v1/candidate/{candidate_id}/committees/',
+    {'api_key': api_key})
+    data = response.json()
+    return data['results'][0]['committee_id']
+
+def extract_contributions(candidate_id, cycle):
+    cycle = int(cycle)
+    committee_id = get_committee_id(candidate_id)
+    all_results = []
+
+    date_windows = []
+    for year in [cycle - 1, cycle]:
+        for month in range(1, 13):
+            start = f"{year}-{month:02d}-01"
+            if month == 12:
+                end = f"{year}-12-31"
+            else:
+                next_month = f"{year}-{month+1:02d}-01"
+                end = (pd.Timestamp(next_month) - pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+            date_windows.append((start, end))
+
+    for min_date, max_date in date_windows:
+        print(f"Pulling window {min_date} to {max_date}...")
+        last_index = None
+        last_date = None
+
+        while True:
+            params = {
+                'committee_id': committee_id,
+                'two_year_transaction_period': cycle,
+                'min_date': min_date,
+                'max_date': max_date,
+                'api_key': api_key,
+                'per_page': 30,
+            }
+            if last_index:
+                params['last_index'] = last_index
+                params['last_contribution_receipt_date'] = last_date
+
+            try:
+                response = get_with_retry("https://api.open.fec.gov/v1/schedules/schedule_a/", params, max_attempts=5)
+            except Exception as e:
+                print(f"Window {min_date}-{max_date} failed after retries, skipping rest of this window: {e}")
+                break
+
+            data = response.json()
+            results = data['results']
+            if not results:
+                break
+            all_results.extend(results)
+            print(f"Total contributions so far: {len(all_results)}")
+            pagination = data['pagination']['last_indexes']
+            last_index = pagination['last_index']
+            last_date = pagination['last_contribution_receipt_date']
+
+    return all_results
+
+def extract_all():
+    races = read_races()
+    all_contributions = []
+    for row in races:
+        contributions = extract_contributions(row['candidates'], row['cycle'])
+        for contribution in contributions:
+            contribution['race_id'] = row['race_id']
+            contribution['candidate_id'] = row['candidate_id']
+        all_contributions.extend(contributions)
+    return all_contributions
+
+
+if __name__ == '__main__':
+    results = extract_contributions('S2GA00225', '2022')  
+    print(f"Total contributions pulled : {len(results)}")
+    print(results[0])
