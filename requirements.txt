@@ -1,5 +1,6 @@
-python
+requests 
 pandas
-dbt
-docker
-sql
+python-dotenv
+sqlalchemy
+psycopg2-binary
+

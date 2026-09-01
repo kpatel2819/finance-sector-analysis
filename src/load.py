@@ -40,5 +40,5 @@ def load_contributions(contributions, engine):
 if __name__ == '__main__' :
     from extract import extract_contributions
     engine = get_engine()
-    results = extract_contributions('S2GA00225', '2022')
+    results = extract_all()
     load_contributions(results, engine)

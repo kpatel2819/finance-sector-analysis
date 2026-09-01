@@ -36,6 +36,8 @@ def extract_contributions(candidate_id, cycle):
     cycle = int(cycle)
     committee_id = get_committee_id(candidate_id)
     all_results = []
+    failed_windows = []
+
 
     date_windows = []
     for year in [cycle - 1, cycle]:
@@ -70,6 +72,7 @@ def extract_contributions(candidate_id, cycle):
                 response = get_with_retry("https://api.open.fec.gov/v1/schedules/schedule_a/", params, max_attempts=5)
             except Exception as e:
                 print(f"Window {min_date}-{max_date} failed after retries, skipping rest of this window: {e}")
+                failed_windows.append((min_date, max_date)) # shows the failed windows 
                 break
 
             data = response.json()
@@ -81,7 +84,7 @@ def extract_contributions(candidate_id, cycle):
             pagination = data['pagination']['last_indexes']
             last_index = pagination['last_index']
             last_date = pagination['last_contribution_receipt_date']
-
+    print(f"complete, {len(failed_windows)} were skipped: {failed_windows}")
     return all_results
 
 def extract_all():

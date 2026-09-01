@@ -1,1 +1,6 @@
 .env
+*.env
+__pyache__/
+.DS_Store
+
+
