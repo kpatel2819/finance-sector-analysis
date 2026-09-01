@@ -15,11 +15,17 @@ def get_with_retry(url, params, max_attempts=5):
             response = requests.get(url, params=params, timeout=180)
             if response.status_code == 200:
                 return response
-            print(f"Got {response.status_code}, retrying ({attempt + 1}/{max_attempts})...")
+            elif response.status_code == 429:
+                wait = int(response.headers.get("Retry-After", 60))
+                print(f"rate limited, waiting {wait} seconds")
+                time.sleep(wait)
+                continue
+            else:
+                print(f"got {response.status_code}, retrying ({attempt + 1}/{max_attempts})...")
         except requests.exceptions.RequestException as e:
-            print(f"Request failed ({e}), retrying ({attempt + 1}/{max_attempts})...")
+            print(f"request failed ({e}), retrying ({attempt + 1}/{max_attempts})...")
         time.sleep(3)
-    raise Exception(f"Failed after {max_attempts} attempts")
+    raise Exception(f"failed after {max_attempts} attempts")
 
 def read_races(path='seeds/races.csv'):
     with open(path) as f:
@@ -80,7 +86,7 @@ def extract_contributions(candidate_id, cycle):
             if not results:
                 break
             all_results.extend(results)
-            print(f"Total contributions so far: {len(all_results)}")
+            print(f"total contributions so far: {len(all_results)}")
             pagination = data['pagination']['last_indexes']
             last_index = pagination['last_index']
             last_date = pagination['last_contribution_receipt_date']

@@ -38,7 +38,7 @@ def load_contributions(contributions, engine):
     print(f"Loaded {len(contributions)} contributions (duplicates skipped)")
 
 if __name__ == '__main__' :
-    from extract import extract_contributions
+    from extract import extract_all
     engine = get_engine()
     results = extract_all()
     load_contributions(results, engine)
