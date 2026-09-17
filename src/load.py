@@ -17,9 +17,9 @@ def load_contributions(contributions, engine):
     with engine.begin() as conn:
         for c in contributions:
             conn.execute(text("""
-            INSERT INTO raw_contributions 
-                (sub_id, race_id, candidate_id, committee_id, contributor_name, contributor_employer, comtributor_occupation, contribution_name, contributor_employer, contributor_occupation, contribution_receipt_name, contribution_receipt_date)
-            VALUES 
+            INSERT INTO raw_contributions
+                (sub_id, race_id, candidate_id, committee_id, contributor_name, contributor_employer, contributor_occupation, contribution_receipt_amount, contribution_receipt_date)
+            VALUES
                     (:sub_id, :race_id, :candidate_id, :committee_id,
                      :contributor_name, :contributor_employer, :contributor_occupation,
                      :contribution_receipt_amount, :contribution_receipt_date)

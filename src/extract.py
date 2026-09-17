@@ -97,7 +97,7 @@ def extract_all():
     races = read_races()
     all_contributions = []
     for row in races:
-        contributions = extract_contributions(row['candidates'], row['cycle'])
+        contributions = extract_contributions(row['candidate_id'], row['cycle'])
         for contribution in contributions:
             contribution['race_id'] = row['race_id']
             contribution['candidate_id'] = row['candidate_id']
