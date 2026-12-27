@@ -1,9 +1,9 @@
 import os
 from sqlalchemy import create_engine, text
 from dotenv import load_dotenv
-
+ 
 load_dotenv()
-
+ 
 def get_engine():
     user = os.getenv('DB_USER')
     password = os.getenv('DB_PASSWORD')
@@ -12,7 +12,7 @@ def get_engine():
     db = os.getenv('DB_NAME')
     connection_string = f'postgresql://{user}:{password}@{host}:{port}/{db}'
     return create_engine(connection_string)
-
+ 
 def load_contributions(contributions, engine):
     with engine.begin() as conn:
         for c in contributions:
@@ -36,9 +36,10 @@ def load_contributions(contributions, engine):
                 'contribution_receipt_date': c['contribution_receipt_date'],
             })
     print(f"Loaded {len(contributions)} contributions (duplicates skipped)")
-
+ 
 if __name__ == '__main__' :
     from extract import extract_all
     engine = get_engine()
-    results = extract_all()
-    load_contributions(results, engine)
+    for contributions in extract_all():
+        load_contributions(contributions, engine)
+        

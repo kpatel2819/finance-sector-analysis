@@ -3,12 +3,12 @@ import csv
 import requests
 import os
 from dotenv import load_dotenv
-
-
+ 
+ 
 load_dotenv()
 api_key = os.getenv('FEC_API_KEY')
 import time
-
+ 
 def get_with_retry(url, params, max_attempts=5):
     for attempt in range(max_attempts):
         try:
@@ -26,25 +26,36 @@ def get_with_retry(url, params, max_attempts=5):
             print(f"request failed ({e}), retrying ({attempt + 1}/{max_attempts})...")
         time.sleep(3)
     raise Exception(f"failed after {max_attempts} attempts")
-
+ 
 def read_races(path='fec_dbt/seeds/races.csv'):
     with open(path) as f:
         reader = csv.DictReader(f)
         return list(reader)
-
-def get_committee_id(candidate_id):
-    response = get_with_retry(f'https://api.open.fec.gov/v1/candidate/{candidate_id}/committees/',
-    {'api_key': api_key})
-    data = response.json()
-    return data['results'][0]['committee_id']
-
+ 
+def get_committee_ids(candidate_id, cycle):
+    # designation P = principal campaign committee. The history endpoint gives each
+    # committee's designation during that cycle, not its designation today.
+    response = get_with_retry(
+        f'https://api.open.fec.gov/v1/candidate/{candidate_id}/committees/history/{cycle}/',
+        {'api_key': api_key, 'designation': 'P', 'election_full': 'false'})
+    committee_ids = [c['committee_id'] for c in response.json()['results']]
+    if not committee_ids:
+        raise Exception(f"no principal campaign committee found for {candidate_id} in {cycle}")
+    return committee_ids
+ 
 def extract_contributions(candidate_id, cycle):
     cycle = int(cycle)
-    committee_id = get_committee_id(candidate_id)
+    all_results = []
+    for committee_id in get_committee_ids(candidate_id, cycle):
+        print(f"Pulling committee {committee_id} for {candidate_id}...")
+        all_results.extend(extract_committee_contributions(committee_id, cycle))
+    return all_results
+ 
+def extract_committee_contributions(committee_id, cycle):
     all_results = []
     failed_windows = []
-
-
+ 
+ 
     date_windows = []
     for year in [cycle - 1, cycle]:
         for month in range(1, 13):
@@ -55,12 +66,12 @@ def extract_contributions(candidate_id, cycle):
                 next_month = f"{year}-{month+1:02d}-01"
                 end = (pd.Timestamp(next_month) - pd.Timedelta(days=1)).strftime('%Y-%m-%d')
             date_windows.append((start, end))
-
+ 
     for min_date, max_date in date_windows:
         print(f"Pulling window {min_date} to {max_date}...")
         last_index = None
         last_date = None
-
+ 
         while True:
             params = {
                 'committee_id': committee_id,
@@ -68,19 +79,23 @@ def extract_contributions(candidate_id, cycle):
                 'min_date': min_date,
                 'max_date': max_date,
                 'api_key': api_key,
-                'per_page': 30,
+                'per_page': 100,
+                'min_amount': 1000,
+                # the FEC's own filter against double-reported money: keeps donors who
+                # gave through joint fundraisers, drops the matching lump-sum transfers
+                'is_individual': 'true',
             }
             if last_index:
                 params['last_index'] = last_index
                 params['last_contribution_receipt_date'] = last_date
-
+ 
             try:
                 response = get_with_retry("https://api.open.fec.gov/v1/schedules/schedule_a/", params, max_attempts=5)
             except Exception as e:
                 print(f"Window {min_date}-{max_date} failed after retries, skipping rest of this window: {e}")
                 failed_windows.append((min_date, max_date)) # shows the failed windows 
                 break
-
+ 
             data = response.json()
             results = data['results']
             if not results:
@@ -92,20 +107,20 @@ def extract_contributions(candidate_id, cycle):
             last_date = pagination['last_contribution_receipt_date']
     print(f"complete, {len(failed_windows)} were skipped: {failed_windows}")
     return all_results
-
+ 
 def extract_all():
+    # yields one candidate at a time so each can be saved before the next starts
     races = read_races()
-    all_contributions = []
     for row in races:
         contributions = extract_contributions(row['candidate_id'], row['cycle'])
         for contribution in contributions:
             contribution['race_id'] = row['race_id']
             contribution['candidate_id'] = row['candidate_id']
-        all_contributions.extend(contributions)
-    return all_contributions
-
-
+        yield contributions
+ 
+ 
 if __name__ == '__main__':
     results = extract_contributions('S2GA00225', '2022')  
     print(f"Total contributions pulled : {len(results)}")
     print(results[0])
+ 
