@@ -1,8 +1,6 @@
 import requests
 
-api_key = 'fZZQeEwx1hqIEbdUbxp49mMq9bkC5XGcVFGluAFi'
-
-lookups = [
+api_key = 
     ("tester", "S", "MT"),
     ("sheehy", "S", "MT"),
     ("warnock", "S", "GA"),

@@ -27,7 +27,7 @@ def get_with_retry(url, params, max_attempts=5):
         time.sleep(3)
     raise Exception(f"failed after {max_attempts} attempts")
 
-def read_races(path='seeds/races.csv'):
+def read_races(path='fec_dbt/seeds/races.csv'):
     with open(path) as f:
         reader = csv.DictReader(f)
         return list(reader)

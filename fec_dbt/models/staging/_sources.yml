@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: fec_raw
+    schema: public
+    description: "Raw FEC contribution records loaded by the Python extract/load pipeline (src/extract.py, src/load.py)."
+    tables:
+      - name: raw_contributions
+        description: "One row per individual contribution (FEC Schedule A), as pulled from the open.fec.gov API."
+        columns:
+          - name: sub_id
+            description: "FEC's unique submission ID for the contribution record."
+            data_tests:
+              - unique
+              - not_null

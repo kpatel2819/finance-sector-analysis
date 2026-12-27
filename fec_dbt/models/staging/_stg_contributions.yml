@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: stg_contributions
+    description: "Light cleanup of raw_contributions: trimmed text fields, blank employer/occupation strings normalized to null."
+    columns:
+      - name: sub_id
+        description: "Unique contribution ID."
+        data_tests:
+          - unique
+          - not_null
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: candidate_id
+        data_tests:
+          - not_null
+      - name: contribution_receipt_amount
+        data_tests:
+          - not_null

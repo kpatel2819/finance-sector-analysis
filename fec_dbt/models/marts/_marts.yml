@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: mart_sector_totals
+    description: "Dollars and contribution counts aggregated by race, candidate, and industry sector."
+    columns:
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: candidate_id
+        data_tests:
+          - not_null
+      - name: sector
+        data_tests:
+          - not_null
+
+  - name: mart_candidate_summary
+    description: "One row per candidate/race: fundraising totals joined against hand-curated policy-position notes."
+    columns:
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: candidate_id
+        data_tests:
+          - unique
+          - not_null

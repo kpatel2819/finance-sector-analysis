@@ -1,0 +1,87 @@
+keyword,sector,priority
+retired,Retired/Not Employed,1
+not employed,Retired/Not Employed,1
+unemployed,Retired/Not Employed,1
+homemaker,Retired/Not Employed,1
+self-employed,Self-Employed,1
+self employed,Self-Employed,1
+venture capital,Finance & Insurance,2
+private equity,Finance & Insurance,2
+credit union,Finance & Insurance,2
+asset management,Finance & Insurance,2
+hedge fund,Finance & Insurance,2
+real estate,Real Estate,5
+bank,Finance & Insurance,10
+capital,Finance & Insurance,10
+financial,Finance & Insurance,10
+investment,Finance & Insurance,10
+investments,Finance & Insurance,10
+insurance,Finance & Insurance,10
+securities,Finance & Insurance,10
+wealth,Finance & Insurance,10
+brokerage,Finance & Insurance,10
+mortgage,Finance & Insurance,10
+realty,Real Estate,10
+properties,Real Estate,10
+developer,Real Estate,10
+construction,Construction,10
+contractor,Construction,10
+homebuilders,Construction,10
+law,Legal,10
+attorney,Legal,10
+legal,Legal,10
+llp,Legal,10
+llc,Legal,10
+hospital,Healthcare,10
+health,Healthcare,10
+medical,Healthcare,10
+physician,Healthcare,10
+pharma,Healthcare,10
+clinic,Healthcare,10
+dental,Healthcare,10
+technology,Technology,10
+software,Technology,10
+tech,Technology,10
+computer,Technology,10
+internet,Technology,10
+data,Technology,10
+semiconductor,Technology,10
+energy,Energy,10
+oil,Energy,10
+gas,Energy,10
+petroleum,Energy,10
+solar,Energy,10
+utility,Energy,10
+utilities,Energy,10
+university,Education,10
+school,Education,10
+college,Education,10
+education,Education,10
+teacher,Education,10
+professor,Education,10
+government,Government & Public Sector,10
+city of,Government & Public Sector,10
+county,Government & Public Sector,10
+state of,Government & Public Sector,10
+department of,Government & Public Sector,10
+military,Government & Public Sector,10
+navy,Government & Public Sector,10
+army,Government & Public Sector,10
+nonprofit,Nonprofit,10
+non-profit,Nonprofit,10
+foundation,Nonprofit,10
+association,Nonprofit,10
+union,Labor,10
+manufacturing,Manufacturing,10
+industries,Manufacturing,10
+farm,Agriculture,10
+ranch,Agriculture,10
+agriculture,Agriculture,10
+retail,Retail,10
+restaurant,Retail & Hospitality,10
+hotel,Retail & Hospitality,10
+media,Media & Entertainment,10
+broadcasting,Media & Entertainment,10
+entertainment,Media & Entertainment,10
+consulting,Consulting,10
+consultant,Consulting,10
