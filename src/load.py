@@ -13,8 +13,16 @@ def get_engine():
     connection_string = f'postgresql://{user}:{password}@{host}:{port}/{db}'
     return create_engine(connection_string)
  
-def load_contributions(contributions, engine):
+def load_contributions(contributions, engine, replace=False):
     with engine.begin() as conn:
+        if replace and contributions:
+            # amended filings come back with new sub_ids, so clear the old rows first.
+            # same transaction: if the load fails, the old rows stay
+            conn.execute(text("""
+                DELETE FROM raw_contributions
+                WHERE race_id = :race_id AND candidate_id = :candidate_id
+            """), {'race_id': contributions[0]['race_id'],
+                   'candidate_id': contributions[0]['candidate_id']})
         for c in contributions:
             conn.execute(text("""
             INSERT INTO raw_contributions
@@ -42,4 +50,3 @@ if __name__ == '__main__' :
     engine = get_engine()
     for contributions in extract_all():
         load_contributions(contributions, engine)
-        

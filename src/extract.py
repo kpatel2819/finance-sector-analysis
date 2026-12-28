@@ -9,6 +9,8 @@ load_dotenv()
 api_key = os.getenv('FEC_API_KEY')
 import time
  
+MIN_AMOUNT = 1000
+ 
 def get_with_retry(url, params, max_attempts=5):
     for attempt in range(max_attempts):
         try:
@@ -80,11 +82,12 @@ def extract_committee_contributions(committee_id, cycle):
                 'max_date': max_date,
                 'api_key': api_key,
                 'per_page': 100,
-                'min_amount': 1000,
                 # the FEC's own filter against double-reported money: keeps donors who
                 # gave through joint fundraisers, drops the matching lump-sum transfers
                 'is_individual': 'true',
             }
+            if MIN_AMOUNT is not None:
+                params['min_amount'] = MIN_AMOUNT
             if last_index:
                 params['last_index'] = last_index
                 params['last_contribution_receipt_date'] = last_date
@@ -105,18 +108,24 @@ def extract_committee_contributions(committee_id, cycle):
             pagination = data['pagination']['last_indexes']
             last_index = pagination['last_index']
             last_date = pagination['last_contribution_receipt_date']
-    print(f"complete, {len(failed_windows)} were skipped: {failed_windows}")
+    if failed_windows:
+        # don't hand back a partial candidate: it would be saved and then look finished
+        raise Exception(f"{len(failed_windows)} date windows failed for {committee_id}: {failed_windows}")
+    print(f"complete, {len(all_results)} contributions")
     return all_results
+ 
+def extract_race_candidate(row):
+    # row is one line of races.csv
+    contributions = extract_contributions(row['candidate_id'], row['cycle'])
+    for contribution in contributions:
+        contribution['race_id'] = row['race_id']
+        contribution['candidate_id'] = row['candidate_id']
+    return contributions
  
 def extract_all():
     # yields one candidate at a time so each can be saved before the next starts
-    races = read_races()
-    for row in races:
-        contributions = extract_contributions(row['candidate_id'], row['cycle'])
-        for contribution in contributions:
-            contribution['race_id'] = row['race_id']
-            contribution['candidate_id'] = row['candidate_id']
-        yield contributions
+    for row in read_races():
+        yield extract_race_candidate(row)
  
  
 if __name__ == '__main__':

@@ -47,6 +47,12 @@ def read_results(engine, schema):
                    FILTER (WHERE contribution_receipt_amount > 0) AS smallest
             FROM public.raw_contributions
         """)).one()
+        latest = pd.read_sql(text("""
+            SELECT race_id, candidate_id, max(contribution_receipt_date) AS latest
+            FROM public.raw_contributions GROUP BY 1, 2
+        """), conn)
+    # reports reach the FEC data at different times, so each candidate shows their own end date
+    candidates = candidates.merge(latest, on=['race_id', 'candidate_id'], how='left')
     candidates['total_raised'] = candidates['total_raised'].astype(float)
     sectors['total_amount'] = sectors['total_amount'].astype(float)
     return candidates, sectors, raw
@@ -90,7 +96,7 @@ def candidate_card(c, amounts):
     legend = ''.join(f'<li><i class="{color}"></i>{label}<span>{percent(amount / c.total_raised)}</span></li>'
                      for label, amount, color in parts)
     return (f'<div class="card">{head}<p class="total">{money(c.total_raised)}</p>'
-            f'<p class="muted">{c.num_contributions:,} contributions</p>'
+            f'<p class="muted">{c.num_contributions:,} contributions, latest {pd.Timestamp(c.latest):%b %d, %Y}</p>'
             f'<div class="strip">{strip}</div><ul>{legend}</ul></div>')
  
  
@@ -155,7 +161,7 @@ PAGE = Template("""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Senate campaign money by industry</title>
+<title>Campaign money by industry</title>
 <style>
 :root { color-scheme: light dark; --page: #fff; --text: #191919; --muted: #666; --line: #e4e4e4;
   --blue: #257de0; --red: #ec4647; --aqua: #00b894; --violet: #6a4ce2; --orange: #f47230;
@@ -207,7 +213,7 @@ th:first-child, td:first-child { text-align: left; }
 </style>
 </head>
 <body>
-<h1>Senate campaign money by industry</h1>
+<h1>Campaign money by industry</h1>
 $notes
 <div class="switch">
   <button type="button" data-view="dollars" aria-pressed="true">Dollars</button>
