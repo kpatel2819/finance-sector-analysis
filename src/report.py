@@ -1,4 +1,10 @@
-
+"""Builds results.html, a page of charts, from the finished dbt tables.
+ 
+Run from the project root, after `dbt build`:
+    python src/report.py
+ 
+It only reads from the database. Nothing is changed.
+"""
 import argparse
 import sys
 import webbrowser
@@ -16,6 +22,9 @@ OUTPUT = Path(__file__).resolve().parent.parent / 'results.html'
 # These describe the donor's work status, not an industry, so they stay out of the bars
 NOT_INDUSTRIES = ['Retired/Not Employed', 'Self-Employed']
 UNCLASSIFIED = 'Unclassified'
+ 
+TOP_INDUSTRIES = 8     # bars per race; the table below them lists every sector
+MIN_TO_COMPARE = 100   # with fewer gifts than this, a race gets no takeaway line
  
 PARTY_COLORS = {'Democrat': 'blue', 'Republican': 'red'}
 OTHER_COLORS = ['aqua', 'violet', 'orange']
@@ -72,6 +81,39 @@ def percent(share):
     return '<1%' if 0 < share < 0.01 else f'{share:.0%}'
  
  
+def election_day(cycle):
+    # the Tuesday after the first Monday in November
+    first = pd.Timestamp(int(cycle), 11, 1)
+    return first + pd.Timedelta(days=(7 - first.dayofweek) % 7 + 1)
+ 
+ 
+def is_partial(race):
+    # gifts that stop before election day mean later reports aren't in the data yet
+    latest = pd.to_datetime(race['latest']).dropna()
+    return bool((latest < election_day(race['cycle'].iloc[0])).any())
+ 
+ 
+def race_order(race):
+    # Senate before House, finished races before partial ones
+    name = race['race_name'].iloc[0]
+    return 'Senate' not in name, is_partial(race), name
+ 
+ 
+def takeaway(candidates, shares, industries):
+    # one sentence on the industry where the candidates' shares differ most
+    if len(candidates) != 2 or not industries:
+        return ''
+    small = [c for c in candidates if c.num_contributions < MIN_TO_COMPARE]
+    if small:
+        counts = ' and '.join(f'{c.candidate_name} has {c.num_contributions}' for c in small)
+        return f'Too few contributions to compare: {counts}.'
+    gaps = shares.loc[industries, candidates[0].candidate_id] - shares.loc[industries, candidates[1].candidate_id]
+    sector = gaps.abs().idxmax()
+    high, low = candidates if gaps[sector] > 0 else candidates[::-1]
+    return (f'Biggest difference: {sector} is {shares.at[sector, high.candidate_id]:.1%} of '
+            f'{high.candidate_name}\'s money and {shares.at[sector, low.candidate_id]:.1%} of {low.candidate_name}\'s.')
+ 
+ 
 def assign_colors(race):
     # party colors when each party appears once, otherwise a fixed order
     parties = race['party'].tolist()
@@ -90,7 +132,7 @@ def candidate_card(c, amounts):
     unknown = amounts.get(UNCLASSIFIED, 0)
     parts = [('Matched to an industry', c.total_raised - status - unknown, c.color),
              ('Retired, not employed or self-employed', status, 'gray'),
-             ('Unclassified employer', unknown, 'pale')]
+             ('Unclassified', unknown, 'pale')]
     strip = ''.join(f'<b class="{color}" style="flex-grow:{max(amount, 0):.0f}"></b>'
                     for _, amount, color in parts if amount > 0)
     legend = ''.join(f'<li><i class="{color}"></i>{label}<span>{percent(amount / c.total_raised)}</span></li>'
@@ -114,6 +156,9 @@ def race_section(race, sectors):
     shares = shares.fillna(0)
  
     industries = [s for s in table.index if s not in NOT_INDUSTRIES + [UNCLASSIFIED]]
+    summary = takeaway(candidates, shares, industries)
+    hidden = len(industries) - TOP_INDUSTRIES
+    industries = industries[:TOP_INDUSTRIES]
     max_amount = max(table.loc[industries].to_numpy().max(initial=0), 1)
     max_share = max(shares.loc[industries].to_numpy().max(initial=0), 0.0001)
  
@@ -141,17 +186,23 @@ def race_section(race, sectors):
     cards = ''.join(candidate_card(c, table[c.candidate_id].to_dict()) for c in candidates)
     chart = (f'<h4>Money by industry</h4><div class="legend">{legend}</div>{bars}' if industries
              else '<p class="muted">No contributions matched an industry.</p>')
-    return (f'<section><h2>{escape(race["race_name"][0])}</h2><div class="cards">{cards}</div>{chart}'
+    if hidden > 0:
+        chart += f'<p class="muted more">{hidden} smaller {"industry is" if hidden == 1 else "industries are"} in the table.</p>'
+    intro = f'<p class="takeaway">{escape(summary)}</p>' if summary else ''
+    if is_partial(race):
+        intro += ('<p class="muted">Partial data: some reports were not in the FEC data yet, '
+                  'so compare the dates before comparing totals.</p>')
+    return (f'<section><h2>{escape(race["race_name"][0])}</h2>{intro}<div class="cards">{cards}</div>{chart}'
             f'<details><summary>All sectors as a table</summary><div class="scroll"><table>'
             f'<thead><tr><th>Sector</th>{header}</tr></thead><tbody>{body}</tbody></table></div></details></section>')
  
  
 def build_page(candidates, sectors, raw):
-    sections = ''.join(race_section(race, sectors)
-                       for _, race in candidates.groupby(['race_name', 'race_id']))
+    races = sorted((race for _, race in candidates.groupby('race_id')), key=race_order)
+    sections = ''.join(race_section(race, sectors) for race in races)
     notes = [f'Built from {candidates["num_contributions"].sum():,} itemized individual contributions '
-             f'to each candidate\'s main campaign committee. The smallest gift is ${raw.smallest:,.2f}.',
-             'Industries are guessed from the employer name each donor reported, so some are wrong. '
+             f'to each candidate\'s main campaign committee. Only gifts of ${raw.smallest:,.0f} or more are included.',
+             'Industries are guessed from the employer or occupation each donor reported, so some are wrong. '
              'These are not official campaign totals.']
     return PAGE.substitute(sections=sections, notes=''.join(f'<p class="muted">{n}</p>' for n in notes))
  
@@ -173,7 +224,10 @@ PAGE = Template("""<!DOCTYPE html>
 body { margin: 0 auto; max-width: 860px; padding: 40px 20px 80px; background: var(--page); color: var(--text);
   font: 15px/1.5 system-ui, sans-serif; }
 h1 { font-size: 28px; line-height: 1.2; margin: 0 0 12px; }
-h2 { font-size: 21px; margin: 0 0 16px; }
+h2 { font-size: 21px; margin: 0 0 8px; }
+.takeaway { font-size: 16px; }
+.cards { margin-top: 20px; }
+.more { font-size: 14px; margin-top: 8px; }
 h3 { font-size: 15px; margin: 0; }
 h4 { font-size: 15px; margin: 32px 0 4px; }
 p { margin: 0 0 4px; }

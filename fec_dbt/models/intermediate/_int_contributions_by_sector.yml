@@ -1,8 +1,8 @@
 version: 2
-
+ 
 models:
   - name: int_contributions_by_sector
-    description: "stg_contributions with each row classified into an industry sector via keyword matching against the sector_keywords seed. Falls back to 'Unclassified' when no keyword matches."
+    description: "stg_contributions with each row classified into an industry sector by matching whole words against the sector_keywords seed. Uses the donor's employer first, then their occupation. Falls back to 'Unclassified' when no keyword matches."
     columns:
       - name: sub_id
         data_tests:
@@ -27,10 +27,11 @@ models:
                   - Labor
                   - Manufacturing
                   - Agriculture
-                  - Retail
                   - Retail & Hospitality
+                  - Transportation & Auto
                   - Media & Entertainment
                   - Consulting
                   - Retired/Not Employed
                   - Self-Employed
                   - Unclassified
+ 

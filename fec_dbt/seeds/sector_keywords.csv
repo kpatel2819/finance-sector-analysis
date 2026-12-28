@@ -31,7 +31,6 @@ law,Legal,10
 attorney,Legal,10
 legal,Legal,10
 llp,Legal,10
-llc,Legal,10
 hospital,Healthcare,10
 health,Healthcare,10
 medical,Healthcare,10
@@ -71,13 +70,13 @@ nonprofit,Nonprofit,10
 non-profit,Nonprofit,10
 foundation,Nonprofit,10
 association,Nonprofit,10
-union,Labor,10
+union,Labor,20
 manufacturing,Manufacturing,10
 industries,Manufacturing,10
 farm,Agriculture,10
 ranch,Agriculture,10
 agriculture,Agriculture,10
-retail,Retail,10
+retail,Retail & Hospitality,10
 restaurant,Retail & Hospitality,10
 hotel,Retail & Hospitality,10
 media,Media & Entertainment,10
@@ -85,3 +84,71 @@ broadcasting,Media & Entertainment,10
 entertainment,Media & Entertainment,10
 consulting,Consulting,10
 consultant,Consulting,10
+self,Self-Employed,20
+law enforcement,Government & Public Sector,5
+government affairs,Consulting,5
+government relations,Consulting,5
+lobbyist,Consulting,10
+software developer,Technology,2
+web developer,Technology,2
+technologies,Technology,10
+google,Technology,10
+microsoft,Technology,10
+oracle,Technology,10
+intel,Technology,10
+georgia tech,Education,2
+virginia tech,Education,2
+texas tech,Education,2
+uc berkeley,Education,10
+ucsf,Education,10
+state farm,Finance & Insurance,2
+finance,Finance & Insurance,10
+banker,Finance & Insurance,10
+banking,Finance & Insurance,10
+citibank,Finance & Insurance,10
+investor,Finance & Insurance,10
+investing,Finance & Insurance,10
+goldman sachs,Finance & Insurance,10
+blackstone,Finance & Insurance,10
+blackrock,Finance & Insurance,10
+jane street,Finance & Insurance,10
+bny mellon,Finance & Insurance,10
+ubs,Finance & Insurance,10
+apollo global management,Finance & Insurance,10
+lawyer,Legal,10
+wilmerhale,Legal,10
+motley rice,Legal,10
+jones day,Legal,10
+arnold & porter,Legal,10
+healthcare,Healthcare,10
+pharmacy,Healthcare,10
+pharmacist,Healthcare,10
+pharmaceutical,Healthcare,10
+biotech,Healthcare,10
+medicine,Healthcare,10
+doctor,Healthcare,10
+dentist,Healthcare,10
+nurse,Healthcare,10
+surgeon,Healthcare,10
+realtor,Real Estate,10
+homebuilder,Construction,10
+builder,Construction,10
+farmer,Agriculture,10
+farming,Agriculture,10
+rancher,Agriculture,10
+union pacific,Transportation & Auto,2
+automotive,Transportation & Auto,10
+auto,Transportation & Auto,10
+auto dealer,Transportation & Auto,10
+motors,Transportation & Auto,10
+motor,Transportation & Auto,10
+airline,Transportation & Auto,10
+air lines,Transportation & Auto,10
+railway,Transportation & Auto,10
+railroad,Transportation & Auto,10
+trucking,Transportation & Auto,10
+logistics,Transportation & Auto,10
+transportation,Transportation & Auto,10
+home maker,Retired/Not Employed,1
+car dealer,Transportation & Auto,10
+dealership,Transportation & Auto,10
