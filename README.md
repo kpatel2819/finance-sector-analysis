@@ -6,6 +6,7 @@ The FEC publishes every large campaign contribution, but only lists each donor's
 
 **Example:** in Georgia's 2026 Senate race, 7.4% of Jon Ossoff's money came from the legal industry, compared with 1.9% of Mike Collins's. This is partial data, through October 14 for Ossoff and June 30 for Collins.
 
+<img width="1465" height="795" alt="Screenshot 2026-12-27 at 7 50 27 PM" src="https://github.com/user-attachments/assets/a90392e0-622e-48e8-bb95-825003a76787" />
 
 
 ## How it works
